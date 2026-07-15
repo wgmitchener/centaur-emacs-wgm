@@ -40,11 +40,13 @@
 (defvar socks-noproxy)
 (defvar socks-server)
 
+(declare-function apheleia-global-mode "apheleia")
 (declare-function browse-url-file-url "browse-url")
 (declare-function browse-url-interactive-arg "browse-url")
 (declare-function chart-bar-quickie "chart")
 (declare-function consult-theme "ext:consult")
 (declare-function nerd-icons-install-fonts "ext:nerd-icons")
+(declare-function winner-undo "winner")
 (declare-function xwidget-buffer "xwidget")
 (declare-function xwidget-webkit-current-session "xwidget")
 
@@ -270,14 +272,16 @@ the custom file."
       (write-region nil nil custom-file)
       (message "Saved %s (%s) to %s" variable value custom-file))))
 
-(defun file-too-long-p ()
-  "Check whether the file is too long.
+(defun file-too-big-p ()
+  "Check whether the file is too big.
 
-Returns non-nil if the buffer size exceeds 500,000 bytes or has more than 10,000
-lines."
-  (or (> (buffer-size) 500000)
+Returns non-nil if the buffer size exceeds 999,999 bytes or has more than 10,000
+lines, or more than 2,000 bytes in one line."
+  (or (> (buffer-size) 999999)
       (and (fboundp 'buffer-line-statistics)
-           (> (car (buffer-line-statistics)) 10000))))
+           (let ((statics (buffer-line-statistics)))
+             (or (> (car statics) 10000)
+                 (> (cadr statics) 2000))))))
 
 (define-minor-mode centaur-read-mode
   "Minor Mode for better reading experience."
@@ -393,7 +397,9 @@ Return the fastest package archive."
   "Refresh package contents and update all packages."
   (interactive)
   (message "Updating packages...")
+  (and (fboundp 'apheleia-global-mode) (apheleia-global-mode -1))
   (package-upgrade-all)
+  (and (fboundp 'apheleia-global-mode) (apheleia-global-mode 1))
   (message "Updating packages...done"))
 (defalias 'centaur-update-packages #'update-packages)
 
@@ -673,6 +679,15 @@ Return the fastest package archive."
       (set-frame-parameter nil 'fullscreen nil)
       (set-frame-position nil left top)
       (set-frame-size nil width height t))))
+
+(defun centaur-recover-layout ()
+  "Recover window layout."
+  (cond
+   ((bound-and-true-p tab-bar-history-mode)
+    (tab-bar-history-back))
+   ((bound-and-true-p winner-mode)
+    (winner-undo))
+   (t (user-error "Unable to recover layout"))))
 
 
 

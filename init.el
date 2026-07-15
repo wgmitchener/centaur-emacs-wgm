@@ -4,7 +4,7 @@
 
 ;; Author: Vincent Zhang <seagle0128@gmail.com>
 ;; URL: https://github.com/seagle0128/.emacs.d
-;; Version: 8.3.0
+;; Version: 8.3.1
 ;; Keywords: .emacs.d centaur
 
 ;;
@@ -60,16 +60,6 @@
 ;; Optimize `auto-mode-alist'
 (setq auto-mode-case-fold nil)
 
-;; PERF: Restore file-name-handler-alist after startup.
-;; It was set to nil in early-init.el for faster startup.
-(unless (or (daemonp) noninteractive init-file-debug)
-  (add-hook 'emacs-startup-hook
-            (lambda ()
-              (setq file-name-handler-alist
-                    (delete-dups (append file-name-handler-alist
-                                         centaur--file-name-handler-alist))))
-            101))
-
 ;;
 ;; Configure Load Path
 ;;
@@ -83,15 +73,20 @@
 ;; Initialize load paths explicitly
 (update-load-path)
 
-;; Add subdirectories inside "site-lisp" to `load-path`
+;; Rescan site-lisp subdirectories after package initialization
 (defun add-subdirs-to-load-path (&rest _)
-  "Recursively add subdirectories in `site-lisp` to `load-path`.
+  "Recursively add subdirectories in `site-lisp' to `load-path'.
 
-Avoid placing large files like EAF in `site-lisp` to prevent slow startup."
+This runs as :after advice on `package-initialize' so that any
+subdirectories added to `site-lisp' during package installation are
+picked up automatically. Uses `&rest _' to absorb and ignore the
+arguments passed by the advised function.
+
+Avoid placing large projects (e.g., EAF) directly in `site-lisp',
+as recursive scanning slows down startup."
   (let ((default-directory (expand-file-name "site-lisp" user-emacs-directory)))
     (normal-top-level-add-subdirs-to-load-path)))
 
-;; Ensure these functions are called after `package-initialize`
 (advice-add #'package-initialize :after #'add-subdirs-to-load-path)
 
 ;; Requisites
@@ -136,7 +131,7 @@ Avoid placing large files like EAF in `site-lisp` to prevent slow startup."
 (require 'init-utils)
 
 ;; Programming
-(require 'init-vcs)
+(require 'init-vc)
 (require 'init-check)
 (require 'init-lsp)
 (require 'init-dap)

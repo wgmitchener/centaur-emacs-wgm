@@ -51,7 +51,7 @@ power for Emacs power users.
 
 It is able to run on Windows, GNU Linux and macOS. It is compatible **ONLY with
 GNU Emacs 28.1 and above**. In general you're advised to always run with the
-latest stable release - currently **30.1**.
+latest stable release - currently **30.2**.
 
 ## ✨ Features
 
@@ -221,10 +221,7 @@ For advanced users, you can directly edit configuration settings in your `custom
 (setq centaur-dashboard nil)                   ; Show dashboard on startup (t to show, nil to hide)
 
 ;; Development settings
-(setq centaur-lsp 'lsp-mode)                   ; LSP client: lsp-mode, eglot, or nil
-(setq centaur-lsp-format-on-save t)            ; Auto-format on save
-(setq centaur-lsp-format-on-save-ignore-modes  ; Modes to skip formatting on save
-     '(c-mode c++-mode python-mode markdown-mode))
+(setq centaur-lsp nil)                         ; Enable LSP or not
 
 ;; Feature toggles
 (setq centaur-tree-sitter nil)                 ; Enable tree-sitter (requires Emacs 29+)
@@ -249,7 +246,6 @@ Centaur Emacs comes with several Hydra interfaces for efficient workflows. Here 
 | `git-messenger-hydra`    | Global              | `C-x v p`           | Git commit message inspection   |
 | `hideshow-hydra`         | Programming Modes   | `C-~`               | Code folding/unfolding actions  |
 | `hydra-dired-quick-sort` | Dired Mode          | `S`                 | File sorting options            |
-| `lsp-ui-hydra`           | LSP UI Mode         | `M-<f6>`            | LSP UI interface commands       |
 | `org-hydra`              | Org Mode            | `<`                 | Org template insertion          |
 | `rect-hydra`             | Org Mode            | `S-<return>`        | Rectangle selection operations  |
 | `rect-hydra`             | Text/Programming    | `C-<return>`        | Rectangle selection operations  |
@@ -313,25 +309,25 @@ The Centaur Dashboard enhances your Emacs startup experience:
 - Use `F2` to reopen the dashboard anytime after startup
 - Press `?` or `h` in the dashboard for help
 - Navigate with keybindings:
-  - **Homepage**: `H`g
-  - **Session**: `R` (resume), `L` (load last session)
+  - **Homepage**: `H`
+  - **Session**: `O` (restore)
   - **Settings**: `S`
   - **Update**: `U`
   - **Recent Files**: `r`
   - **Bookmarks**: `m`
   - **Projects**: `p`
+  - **Refresh**: `g`
+  - **Quit**: `q`
 
 ### Does Centaur Emacs support Language Server Protocol (LSP)?
 
 Yes, LSP is supported and enabled by default in Centaur Emacs:
 
-- **Default Client**: `lsp-mode`
-- **Alternative Client**: `eglot`
+- **Default Client**: `eglot`
 - To disable LSP: `(setq centaur-lsp nil)`
 
 **:warning: Important**: You'll need to install appropriate language servers for your programming languages.
-Refer to [lsp-mode: supported languages](https://github.com/emacs-lsp/lsp-mode#supported-languages)
-or [eglot: connecting to a server](https://github.com/joaotavora/eglot#connecting-to-a-server) for setup details.
+Refer to [eglot: connecting to a server](https://github.com/joaotavora/eglot#connecting-to-a-server) for setup details.
 
 ### How do I enable PlantUML in Org mode?
 
@@ -352,9 +348,9 @@ Centaur Emacs will then recognize and import these environment variables properl
 
 See issue #33 for more details.
 
-### How do I use zoom-window in Centaur Emacs?
+### How do I view the keybindings?
 
-The zoom-window feature allows you to temporarily maximize/minimize windows:
+You can use `describe-personal-keybindings` and `which-key` to view all keybindings.
 
 **:memo: Reference**: See issue [#169](https://github.com/seagle0128/.emacs.d/issues/169#issuecomment-590035527) for usage instructions.
 

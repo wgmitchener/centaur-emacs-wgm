@@ -74,9 +74,6 @@
   (unless sys/linuxp
     (setq command-line-x-option-alist nil))
 
-  ;; Increase how much is read from processes in a single chunk (default is 4kb)
-  (setq read-process-output-max #x100000)  ; 1MB
-
   ;; Don't ping things that look like domain names.
   (setq ffap-machine-p-known 'reject))
 
@@ -196,7 +193,6 @@
 		          tabulated-list-entries)))))
     (advice-add #'list-processes--refresh :after #'my/list-processes--prettify)))
 
-;; Misc
 (if (boundp 'use-short-answers)
     (setq use-short-answers t)
   (fset 'yes-or-no-p 'y-or-n-p))

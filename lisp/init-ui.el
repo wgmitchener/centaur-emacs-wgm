@@ -41,6 +41,11 @@
 (setq fast-but-imprecise-scrolling t)
 (setq redisplay-skip-fontification-on-input t)
 
+;; Disable Bidirectional Text Scanning
+(setq-default bidi-display-reordering 'left-to-right
+              bidi-paragraph-direction 'left-to-right)
+(setq bidi-inhibit-bpa t)
+
 ;; Inhibit resizing frame
 (setq frame-inhibit-implied-resize t
       frame-resize-pixelwise t)
@@ -85,13 +90,17 @@
     (progn
       ;; Make certain buffers grossly incandescent
       (use-package solaire-mode
-        :functions (centaur-compatible-theme-p refresh-ns-appearance)
         :commands solaire-global-mode
-        :init (solaire-global-mode 1))
+        :init (solaire-global-mode 1)
+        :config (add-to-list 'solaire-mode-remap-alist
+                             '(ghostel-default . solaire-default-face)))
 
       ;; Excellent themes
       (use-package doom-themes
-        :functions centaur-load-theme doom-themes-visual-bell-config
+        :functions (centaur-compatible-theme-p
+                    centaur-load-theme
+                    doom-themes-visual-bell-config
+                    refresh-ns-appearance)
         :init (centaur-load-theme centaur-theme t)
         :config (doom-themes-visual-bell-config)))
   (progn
@@ -245,11 +254,9 @@
       "set gnus interval" :exit t)))))
 
 (use-package hide-mode-line
-  :hook (((eat-mode
-           eshell-mode shell-mode
-           term-mode vterm-mode
-           embark-collect-mode lsp-ui-imenu-mode
-           pdf-annot-list-mode) . turn-on-hide-mode-line-mode)))
+  :hook (((eshell-mode
+           ghostel-mode shell-mode term-mode
+           embark-collect-mode pdf-annot-list-mode) . turn-on-hide-mode-line-mode)))
 
 ;; A minor-mode menu for mode-line
 (use-package minions
@@ -365,7 +372,7 @@
     :init (defvar composition-ligature-table (make-char-table nil))
     :hook (((prog-mode
              conf-mode nxml-mode markdown-mode help-mode
-             shell-mode eshell-mode term-mode vterm-mode)
+             eshell-mode ghostel-mode shell-mode term-mode)
             . (lambda () (setq-local composition-function-table composition-ligature-table))))
     :config
     ;; support ligatures, some toned down to prevent hang
