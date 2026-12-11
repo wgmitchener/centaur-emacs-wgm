@@ -103,8 +103,7 @@ FACE defaults to inheriting from default and highlight."
 
 ;; Highlight symbols
 (use-package symbol-overlay
-  :diminish
-  :functions (easy-kill easy-kill-destroy-candidate)
+  :functions (easy-kill easy-kill-destroy-candidate file-too-big-p)
   :custom-face
   (symbol-overlay-default-face ((t (:inherit region :background unspecified :foreground unspecified))))
   (symbol-overlay-face-1 ((t (:inherit nerd-icons-blue :background unspecified :foreground unspecified :inverse-video t))))
@@ -115,6 +114,7 @@ FACE defaults to inheriting from default and highlight."
   (symbol-overlay-face-6 ((t (:inherit nerd-icons-orange :background unspecified :foreground unspecified :inverse-video t))))
   (symbol-overlay-face-7 ((t (:inherit nerd-icons-green :background unspecified :foreground unspecified :inverse-video t))))
   (symbol-overlay-face-8 ((t (:inherit nerd-icons-cyan :background unspecified :foreground unspecified :inverse-video t))))
+  :custom (symbol-overlay-idle-time 0.3)
   :bind (("M-i"  . symbol-overlay-put)
          ("M-n"  . symbol-overlay-jump-next)
          ("M-p"  . symbol-overlay-jump-prev)
@@ -125,23 +125,23 @@ FACE defaults to inheriting from default and highlight."
          ([M-f3] . symbol-overlay-put)
          ([M-f4] . symbol-overlay-remove-all))
   :bind-keymap ("M-s s"  . symbol-overlay-map)
-  :hook ((prog-mode yaml-mode yaml-ts-mode)
-         (iedit-mode     . turn-off-symbol-overlay)
-         (iedit-mode-end . turn-on-symbol-overlay))
-  :custom (symbol-overlay-idle-time 0.3)
+  :hook ((after-change-major-mode . turn-on-symbol-overlay)
+         (iedit-mode      . turn-off-symbol-overlay)
+         (iedit-mode-end  . turn-on-symbol-overlay))
   :config
-  ;; Disable symbol highlighting while selecting
   (defun turn-off-symbol-overlay (&rest _)
     "Turn off symbol highlighting."
     (interactive)
     (symbol-overlay-mode -1))
 
   (defun turn-on-symbol-overlay (&rest _)
-    "Turn on symbol highlighting."
+    "Turn on symbol highlighting in code buffers that are not too big."
     (interactive)
-    (when (derived-mode-p 'prog-mode 'yaml-mode 'yaml-ts-mode)
+    (when (and (derived-mode-p 'prog-mode 'yaml-mode 'yaml-ts-mode)
+               (not (file-too-big-p)))
       (symbol-overlay-mode 1)))
 
+  ;; Disable symbol highlighting while selecting
   (advice-add #'activate-mark :after #'turn-off-symbol-overlay)
   (advice-add #'deactivate-mark :after #'turn-on-symbol-overlay)
   (advice-add #'easy-kill :after #'turn-off-symbol-overlay)
@@ -149,16 +149,19 @@ FACE defaults to inheriting from default and highlight."
 
 ;; Mark occurrences of current region (selection)
 (use-package region-occurrences-highlighter
-  :diminish
   :bind (:map region-occurrences-highlighter-nav-mode-map
          ("M-n" . region-occurrences-highlighter-next)
          ("M-p" . region-occurrences-highlighter-prev))
-  :hook (after-init . global-region-occurrences-highlighter-mode))
+  :hook (emacs-startup . global-region-occurrences-highlighter-mode))
 
 ;; Display fill-column indicator
 (use-package display-fill-column-indicator
   :ensure nil
   :functions adjust-fill-column-indicator-stipple
+  :custom-face (fill-column-indicator ((((class color) (background light))
+                                        (:foreground "gray75"))
+                                       (((class color) (background dark))
+                                        (:foreground "gray25"))))
   :hook (prog-mode . display-fill-column-indicator-mode)
   :config
   ;; Setup fill column indicator with stipple
@@ -177,6 +180,8 @@ FACE defaults to inheriting from default and highlight."
 
 ;; Highlight indentions
 (use-package indent-bars
+  :functions file-too-big-p
+  :commands indent-bars-mode
   :custom
   (indent-bars-color '(font-lock-comment-face :face-bg nil :blend 0.4))
   (indent-bars-highlight-current-depth '(:face default :blend 0.4))
@@ -187,13 +192,21 @@ FACE defaults to inheriting from default and highlight."
   (indent-bars-treesit-support (centaur-treesit-available-p))
   (indent-bars-no-descend-string t)
   (indent-bars-prefer-character t)
-  :hook (prog-mode yaml-mode yaml-ts-mode))
+  :hook ((prog-mode yaml-mode yaml-ts-mode) . (lambda ()
+                                                "Enable indent-bars unless the file is too big."
+                                                (unless (file-too-big-p)
+                                                  (indent-bars-mode 1)))))
 
 ;; Colorize color names in buffers
 (use-package colorful-mode
-  :diminish
-  :hook (after-init . global-colorful-mode)
-  :init (setq colorful-use-prefix t))
+  :custom
+  (colorful-use-prefix t)
+  (colorful-prefix-string "■")
+  (colorful-only-strings 'only-prog)
+  (css-fontify-colors nil)
+  :hook (emacs-startup . global-colorful-mode)
+  :config
+  (add-to-list 'global-colorful-modes 'helpful-mode))
 
 ;; Highlight brackets according to their depth
 (use-package rainbow-delimiters
@@ -213,7 +226,7 @@ FACE defaults to inheriting from default and highlight."
          ("C-c t i" . hl-todo-insert)
          ("C-c t r" . hl-todo-rg-project)
          ("C-c t R" . hl-todo-rg))
-  :hook (after-init . global-hl-todo-mode)
+  :hook (emacs-startup . global-hl-todo-mode)
   :init (setq hl-todo-require-punctuation t
               hl-todo-highlight-punctuation ":")
   :config
@@ -221,18 +234,24 @@ FACE defaults to inheriting from default and highlight."
     (add-to-list 'hl-todo-keyword-faces `(,keyword . "#e45649")))
   (dolist (keyword '("TRICK" "WORKAROUND"))
     (add-to-list 'hl-todo-keyword-faces `(,keyword . "#d0bf8f")))
-  (dolist (keyword '("DEBUG" "STUB"))
+  (dolist (keyword '("PERF"))
     (add-to-list 'hl-todo-keyword-faces `(,keyword . "#7cb8bb")))
 
-  ;; Integrate into flymake
-  (with-eval-after-load 'flymake
-    (add-hook 'flymake-diagnostic-functions #'hl-todo-flymake))
-
-  ;; Integrate into magit
+  ;; Highlight TODO keywords in Magit
   (with-eval-after-load 'magit
     (add-hook 'magit-log-wash-summary-hook #'hl-todo-search-and-highlight t)
     (add-hook 'magit-revision-wash-message-hook #'hl-todo-search-and-highlight t))
 
+  ;; Search TODO keywords in consult
+  (when emacs/>=29p
+    (use-package consult-todo
+      :bind (("C-c c h" . consult-todo)
+             ("C-c c a" . consult-todo-all)
+             :map hl-todo-mode-map
+             ("C-c t l" . consult-todo)
+             ("C-c t a" . consult-todo-all))))
+
+  ;; Search TODO keywords in rg
   (defun hl-todo-rg (regexp &optional files dir)
     "Use `rg' to find all TODO or similar keywords."
     (interactive
@@ -255,6 +274,7 @@ FACE defaults to inheriting from default and highlight."
 ;; Highlight uncommitted changes using VC
 (use-package diff-hl
   :defines diff-hl-show-hunk-function diff-hl-show-hunk-posframe-internal-border-color
+  :functions my/diff-hl-fringe-bmp-function
   :commands (diff-hl-flydiff-mode diff-hl-margin-mode)
   :custom-face
   (diff-hl-change ((t (:inherit custom-changed :foreground unspecified :background unspecified))))
@@ -262,11 +282,12 @@ FACE defaults to inheriting from default and highlight."
   (diff-hl-delete ((t (:inherit diff-removed :background unspecified))))
   :bind (:map diff-hl-command-map
          ("SPC" . diff-hl-mark-hunk))
-  :hook ((after-init . global-diff-hl-mode)
-         (after-init . global-diff-hl-show-hunk-mouse-mode)
+  :hook ((emacs-startup . global-diff-hl-mode)
+         (global-diff-hl-mode . global-diff-hl-show-hunk-mouse-mode)
          (dired-mode . diff-hl-dired-mode)
          (magit-post-refresh . diff-hl-magit-post-refresh)
-         ((after-init after-load-theme server-after-make-frame) . diff-hl-set-posframe))
+         ((global-diff-hl-show-hunk-mouse-mode
+           after-load-theme server-after-make-frame) . diff-hl-set-posframe))
   :custom
   (diff-hl-draw-borders nil)
   (diff-hl-update-async t)
@@ -290,7 +311,7 @@ FACE defaults to inheriting from default and highlight."
       (vector (if sys/linuxp #b11111100 #b11100000))
       1 8
       '(center t)))
-  (setq diff-hl-fringe-bmp-function 'my/diff-hl-fringe-bmp-function)
+  (setq diff-hl-fringe-bmp-function #'my/diff-hl-fringe-bmp-function)
 
   ;; Highlight on-the-fly
   (diff-hl-flydiff-mode 1))
@@ -298,14 +319,14 @@ FACE defaults to inheriting from default and highlight."
 ;; Pulse highlight on selection
 (use-package pulsar
   :custom-face
-  (pulsar-generic ((t :inherit region :extend t)))
-  :custom (pulsar-delay pulse-delay)
+  :custom
+  (pulsar-delay pulse-delay)
+  (pulsar-face 'next-error)
   :hook (emacs-startup . pulsar-global-mode))
 
 ;; Pulse modified region
 (when emacs/>=29p
   (use-package goggles
-    :diminish
     :hook (prog-mode text-mode conf-mode)))
 
 (provide 'init-highlight)

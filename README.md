@@ -51,7 +51,7 @@ power for Emacs power users.
 
 It is able to run on Windows, GNU Linux and macOS. It is compatible **ONLY with
 GNU Emacs 28.1 and above**. In general you're advised to always run with the
-latest stable release - currently **30.2**.
+latest stable release - currently **31.1**.
 
 ## ✨ Features
 
@@ -216,7 +216,7 @@ For advanced users, you can directly edit configuration settings in your `custom
 (setq centaur-theme 'auto)                     ; Theme: auto, random, system, default, pro, dark, light, warm, cold, day, night
 
 ;; UI settings
-(setq centaur-completion-style 'minibuffer)    ; Completion style: minibuffer or childframe
+(setq centaur-completion-style 'minibuffer)    ; Completion display style: minibuffer or childframe
 (setq centaur-frame-maximized-on-startup t)    ; Maximize frame on startup
 (setq centaur-dashboard nil)                   ; Show dashboard on startup (t to show, nil to hide)
 

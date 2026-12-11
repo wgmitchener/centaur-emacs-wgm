@@ -45,11 +45,11 @@
                                                       (t 100))))
 
     ;; Set mode-line font
-    ;; (cl-loop for font in '("Arial" "Helvetica" "Times New Roman")
-    ;;          when (font-available-p font)
-    ;;          return (progn
-    ;;                   (set-face-attribute 'mode-line nil :family font :inherit 'variable-pitch)
-    ;;                   (set-face-attribute 'mode-line-inactive nil :family font :inherit 'variable-pitch)))
+    (cl-loop for font in '("Arial" "Helvetica" "Times New Roman")
+             when (font-available-p font)
+             return (progn
+                      (set-face-attribute 'mode-line nil :family font :inherit 'variable-pitch)
+                      (set-face-attribute 'mode-line-inactive nil :family font :inherit 'variable-pitch)))
 
     ;; Specify font for all unicode characters
     (cl-loop for font in '("Apple Symbols" "Segoe UI Symbol" "Symbola" "Symbol")
@@ -73,9 +73,11 @@
 (centaur-setup-fonts)
 (add-hook 'window-setup-hook #'centaur-setup-fonts)
 (add-hook 'server-after-make-frame-hook #'centaur-setup-fonts)
+(add-hook 'after-load-theme-hook #'centaur-setup-fonts)
 
 ;; Mail
 ;; (setq message-send-mail-function 'smtpmail-send-it
+;;       send-mail-function #'smtpmail-send-it
 ;;       smtpmail-starttls-credentials '(("smtp.gmail.com" 587 nil nil))
 ;;       smtpmail-auth-credentials '(("smtp.gmail.com" 587
 ;;                                    user-mail-address nil))
@@ -103,9 +105,7 @@
 ;;            (> (display-pixel-width) 1920))
 ;;   (set-frame-parameter nil 'left 288))
 
-;; (put 'cl-destructuring-bind 'lisp-indent-function 'defun)
-;; (put 'pdf-view-create-image 'lisp-indent-function 'defun)
-;; (put 'treemacs-create-theme 'lisp-indent-function 'defun)
+;; (put 'ert-deftest 'lisp-indent-function 'defun)
 
 ;; For compat
 ;; (add-hook 'emacs-lisp-mode-hook
